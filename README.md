@@ -21,7 +21,7 @@ Automatic switching is **off** until you turn it on for a host.
 
 1. Install it on the computer that has the connected hosts. It needs Paseo 0.16.1 or later there, and 0.13.0 or later on the hosts.
 2. Connect the host in Paseo first, if you have not: `paseo host add "ssh://you@host" --label "Build box"`.
-3. Open **Host Failover** in the sidebar. Press **Add current route** and enter the connection you gave Paseo. Paseo does not tell plugins what it is.
+3. Open **Host Failover** in the sidebar. Paseo 0.19 and later first asks once whether to allow the plugin in that app; press **Allow**. Press **Add current route** and enter the connection you gave Paseo. Paseo does not tell plugins what it is.
 4. Press **Add route** and enter a second one. For the relay, run `paseo daemon pair` on that host yourself and paste the link.
 5. Press **Turn automatic on**.
 
@@ -52,9 +52,21 @@ If you change a host's connection outside the plugin, Host Failover leaves that 
 - **One daemon per folder.** Two copies of the plugin for the same daemon at once could overwrite each other's edits.
 - **Version** is known after a saved route has been tested.
 - "Tailscale looks off" means this computer has no Tailscale address. It is a good guess, not an answer from Tailscale.
-- Tested on macOS with a local SSH server and Paseo's relay. Not tested yet: a real Tailscale network, the native phone app, and running the plugin on Linux or Windows (CI runs the automated tests on all three, except the SSH failure test and file-mode checks on Windows). File modes do not apply on Windows.
+- Tested on macOS (Paseo 0.16.2 and 0.19.1) against real Linux and macOS hosts, over SSH on a home network, SSH over Tailscale and Paseo's relay. Not tested yet: the native phone apps (the panel was checked in the web app at phone width), and running the plugin itself on Linux or Windows (CI runs the automated tests on all three, except the SSH failure test and file-mode checks on Windows). File modes do not apply on Windows.
 
 ## Measured
+
+On 2026-12-04, on real computers: the plugin on a Mac with Paseo 0.19.1, and two connected hosts, a Linux laptop (Paseo 0.19.1) and a Mac (Paseo 0.15.0). Each host had an SSH route first and the relay second, with automatic on. To break SSH without touching Tailscale, a firewall rule on the Linux laptop dropped or refused SSH from the Mac for 70 to 120 seconds.
+
+| Check | Result |
+| --- | --- |
+| SSH goes silent: online by relay | 25.6 s, 24.7 s |
+| SSH refused: online by relay | 12.1 s |
+| Back to SSH after it works again | 33.4 s, 33.2 s, and 77.9 s after a third drop within 10 minutes (held back on purpose) |
+| Relay to SSH over Tailscale on the Mac host, after turning automatic on | 34.7 s |
+| An agent on the host during a switch | kept running; its finish notification arrived after the switch |
+| A route that reaches a different computer's Paseo | marked as such and never used |
+| A saved pairing link in plugin state, `paseo plugin logs`/`ls`, Paseo's config or its daemon logs | not found |
 
 On 2026-11-25, with isolated Paseo 0.16.2 daemons, a local SSH server and Paseo's real relay. The SSH path was made silent, as when a VPN drops.
 
